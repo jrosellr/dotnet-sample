@@ -95,9 +95,18 @@ jobs:
       - uses: hadolint/hadolint-action@v3.1.0
         with:
           dockerfile: ./src/Sample.WebApi/Dockerfile
+          output-file: 'hadolint-report.sarif'
+          format: 'sarif'
+
+      - name: Merge scan results
+        run: |
+          npx @microsoft/sarif-multitool merge \
+            --output-directory ./ \
+            --output-file static-analysis.sarif \
+            ./*.sarif
 
       - name: Upload scan results
         uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: sast-report.sarif
+          sarif_file: static-analysis.sarif
           category: 'Static analysis'
