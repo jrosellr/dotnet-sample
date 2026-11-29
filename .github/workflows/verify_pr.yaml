@@ -34,7 +34,7 @@ jobs:
           npx @microsoft/sarif-multitool merge \
             --output-directory ./reports \
             --output-file code-analysis.sarif \
-            .\src\Sample.Core\*.sarif .\src\Sample.WebApi\*.sarif .\src\Sample.Infrastructure\*.sarif
+            ./src/Sample.Core/*.sarif ./src/Sample.WebApi/*.sarif ./src/Sample.Infrastructure/*.sarif
 
       - name: Upload code analysis results
         uses: github/codeql-action/upload-sarif@v4
