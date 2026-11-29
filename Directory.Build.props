@@ -5,6 +5,5 @@
     <RunCodeAnalysis>true</RunCodeAnalysis>
     <AnalysisLevel>latest-Recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <ErrorLog>code-analsyis.sarif,version=2.1</ErrorLog>
   </PropertyGroup>
 </Project>

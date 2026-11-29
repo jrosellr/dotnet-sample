@@ -24,7 +24,7 @@ jobs:
         run: dotnet restore
 
       - name: Create reports directory
-        run: mkdir ./reports && touch ./reports/.keep
+        run: mkdir ${{ github.workspace }}/reports && touch ${{ github.workspace }}/reports/.keep
 
       - name: Build
         run: dotnet build --no-restore
@@ -89,7 +89,7 @@ jobs:
         run: |
           trivy repo --scanners vuln,secret,misconfig,license \
             --format sarif \
-            --output ./reports/sast-report.sarif \
+            --output ${{ github.workspace }}/reports/sast-report.sarif \
             ${{ github.workspace }}
 
       - uses: hadolint/hadolint-action@v3.1.0
@@ -99,5 +99,5 @@ jobs:
       - name: Upload scan results
         uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: 'sast-report.sarif'
+          sarif_file: ${{ github.workspace }}/sast-report.sarif
           category: 'Static analysis'
