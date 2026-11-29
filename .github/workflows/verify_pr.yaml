@@ -24,7 +24,7 @@ jobs:
         run: dotnet restore
 
       - name: Create reports directory
-        run: mkdir ./reports
+        run: touch ./reports/.keep
 
       - name: Build
         run: dotnet build --no-restore
