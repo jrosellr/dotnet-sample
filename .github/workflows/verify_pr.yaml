@@ -89,7 +89,7 @@ jobs:
         run: |
           trivy repo --scanners vuln,secret,misconfig,license \
             --format sarif \
-            --output ${{ github.workspace }}/reports/sast-report.sarif \
+            --output sast-report.sarif \
             ${{ github.workspace }}
 
       - uses: hadolint/hadolint-action@v3.1.0
@@ -99,5 +99,5 @@ jobs:
       - name: Upload scan results
         uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: ${{ github.workspace }}/sast-report.sarif
+          sarif_file: sast-report.sarif
           category: 'Static analysis'
