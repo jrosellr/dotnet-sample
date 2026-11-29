@@ -5,13 +5,12 @@ on:
     branches:
       - main
 
-permissions:
-  contents: read
-
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       build-artifact-id: ${{ steps.artifact-upload-step.outputs.artifact-id }}
     steps:
@@ -29,19 +28,6 @@ jobs:
       - name: Build
         run: dotnet build --no-restore
 
-#      - name: Merge scan results
-#        run: |
-#          npx @microsoft/sarif-multitool merge \
-#            --output-directory ./reports \
-#            --output-file code-analysis.sarif \
-#            ./src/Sample.Core/*.sarif ./src/Sample.WebApi/*.sarif ./src/Sample.Infrastructure/*.sarif
-#
-#      - name: Upload code analysis results
-#        uses: github/codeql-action/upload-sarif@v4
-#        with:
-#          sarif_file: './reports/code-analysis.sarif'
-#          category: 'Code quality'
-
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         id: artifact-upload-step
@@ -54,6 +40,9 @@ jobs:
     name: Run tests
     runs-on: ubuntu-latest
     needs: build
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
       - name: Load build artifact
@@ -71,6 +60,10 @@ jobs:
     name: Static analysis
     runs-on: ubuntu-latest
     needs: build
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
     steps:
       - uses: actions/checkout@v7
       - name: Load build artifact
@@ -87,14 +80,15 @@ jobs:
           cache: true
           version: v0.76.2
 
-      - name: Scan for vulnerabilities
+      - name: Repository analysis
         run: |
           trivy repo --scanners vuln,secret,misconfig,license \
             --format sarif \
             --output sast-report.sarif \
             ${{ github.workspace }}
 
-      - uses: hadolint/hadolint-action@v3.1.0
+      - name: Dockerfile analysis
+        uses: hadolint/hadolint-action@v3.1.0
         with:
           dockerfile: ./src/Sample.WebApi/Dockerfile
           output-file: 'hadolint-report.sarif'
