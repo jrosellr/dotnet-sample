@@ -1,0 +1,108 @@
+﻿name: Verify Pull Request
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      build-artifact-id: ${{ steps.artifact-upload-step.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+
+      - name: Install dependencies
+        run: dotnet restore
+
+      - name: Create reports directory
+        run: mkdir ${{ github.workspace }}/reports && touch ${{ github.workspace }}/reports/.keep
+
+      - name: Build
+        run: dotnet build --no-restore
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        id: artifact-upload-step
+        if: ${{ always() }}
+        with:
+          name: pr${{ github.event.number }}-${{ github.event.pull_request.head.sha }}-base
+          path: ${{ github.workspace }}/
+
+  test:
+    name: Run tests
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Load build artifact
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.build-artifact-id }}
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+
+      - name: Run tests
+        run: dotnet test --no-restore --no-build
+
+  static_analysis:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Load build artifact
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.build-artifact-id }}
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          cache: true
+          version: v0.76.2
+
+      - name: Repository analysis
+        run: |
+          trivy repo --scanners vuln,secret,misconfig,license \
+            --format sarif \
+            --output sast-report.sarif \
+            ${{ github.workspace }}
+
+      - name: Dockerfile analysis
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: ./src/Sample.WebApi/Dockerfile
+          output-file: 'hadolint-report.sarif'
+          format: 'sarif'
+
+      - name: Merge scan results
+        run: |
+          npx @microsoft/sarif-multitool merge \
+            --output-directory ./ \
+            --output-file static-analysis.sarif \
+            ./*.sarif
+
+      - name: Upload scan results
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: static-analysis.sarif
+          category: 'Static analysis'

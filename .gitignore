@@ -3,6 +3,10 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
+# Static analysis files
+*.sarif
+
+
 # dotenv files
 .env
 
