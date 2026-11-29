@@ -12,6 +12,8 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    outputs:
+      build-artifact-id: ${{ steps.artifact-upload-step.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v7
 
@@ -25,25 +27,24 @@ jobs:
         run: mkdir ./reports
 
       - name: Build
-        run: |
-          dotnet build \
-            --no-restore
+        run: dotnet build --no-restore
 
-      - name: Merge scan results
-        run: |
-          npx @microsoft/sarif-multitool merge \
-            --output-directory ./reports \
-            --output-file code-analysis.sarif \
-            ./src/Sample.Core/*.sarif ./src/Sample.WebApi/*.sarif ./src/Sample.Infrastructure/*.sarif
-
-      - name: Upload code analysis results
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: './reports/code-analysis.sarif'
-          category: 'Code quality'
+#      - name: Merge scan results
+#        run: |
+#          npx @microsoft/sarif-multitool merge \
+#            --output-directory ./reports \
+#            --output-file code-analysis.sarif \
+#            ./src/Sample.Core/*.sarif ./src/Sample.WebApi/*.sarif ./src/Sample.Infrastructure/*.sarif
+#
+#      - name: Upload code analysis results
+#        uses: github/codeql-action/upload-sarif@v4
+#        with:
+#          sarif_file: './reports/code-analysis.sarif'
+#          category: 'Code quality'
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
+        id: artifact-upload-step
         if: ${{ always() }}
         with:
           name: pr${{ github.event.number }}-${{ github.event.pull_request.head.sha }}-base
@@ -57,7 +58,7 @@ jobs:
       - name: Load build artifact
         uses: actions/download-artifact@v8
         with:
-          name: pr-${{github.event.number}}-build-output
+          artifact-ids: ${{ needs.build.outputs.build-artifact-id }}
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
@@ -73,7 +74,7 @@ jobs:
       - name: Load build artifact
         uses: actions/download-artifact@v8
         with:
-          name: pr-${{github.event.number}}-build-output
+          artifact-ids: ${{ needs.build.outputs.build-artifact-id }}
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
@@ -90,6 +91,10 @@ jobs:
             --format sarif \
             --output ./reports/sast-report.sarif \
             ${{ github.workspace }}
+
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: ./src/Sample.WebApi/Dockerfile
 
       - name: Upload scan results
         uses: github/codeql-action/upload-sarif@v4
